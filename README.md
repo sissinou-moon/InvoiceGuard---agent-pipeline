@@ -89,7 +89,7 @@ flowchart LR
 | `mcp` | `invoice-audit-mcp` | `8001` | Native Streamable HTTP MCP server exposing 6 registered tools (`http://127.0.0.1:8001/mcp`) |
 | `backend` | `invoice-audit-backend` | `8000` | FastAPI + LangGraph audit pipeline (`/health`, `/invoices/process`, `/invoices/{thread_id}/resume`) |
 | `frontend` | `invoice-audit-frontend` | `3000` | Next.js 15 + React 19 + Tailwind CSS v4 audit review desk |
-| `audit_data` | Named Docker volume | `/app/data` | Shared SQLite ledger (`invoices.db`) and structured audit log (`log.md`) across `mcp` and `backend` |
+| `audit_data` | Named Docker volume | `/backend` | Shared SQLite ledger (`invoices.db`) and structured audit log (`log.md`) across `mcp` and `backend` |
 
 ---
 
@@ -249,7 +249,7 @@ Exits with code `0` on full pass and `1` on any regression—ready for CI pipeli
 
 ---
 
-## Senior Design Decisions
+## Design Decisions
 
 1. **Rules as data, not scattered `if/else`:** Policy logic lives exclusively in declarative `RULES` definitions inside `agent/rules_engine.py`, eliminating silent drift between documentation (`rules.md`) and runtime code.
 2. **LLM quarantined from decision authority:** Removing the LLM from tool selection cut database calls from ~25+ retry loops down to **3 deterministic, cached calls**, eliminating hallucinated checks (like fabricated IBAN checksums).
@@ -305,13 +305,6 @@ Exposed by `backend/tools/registry.py` over Streamable HTTP at `http://127.0.0.1
 | --- | --- | --- | --- |
 | `OPENROUTER_API_KEY` | `backend` | *(required)* | OpenRouter API key for extraction & reporting |
 | `OPENROUTER_MODEL` | `backend` | `qwen/qwen3.6-plus` | Model used for narrative audit reports |
-| `OPENROUTER_EXTRACT_MODEL` | `backend` | `OPENROUTER_MODEL` | Model used for structured PDF-to-JSON extraction |
-| `MCP_HOST` | `mcp` | `127.0.0.1` (`0.0.0.0` in Docker) | Interface the MCP server binds to |
-| `MCP_PORT` | `mcp` | `8001` | Port for the Streamable HTTP MCP server |
-| `INVOICES_DB` | `backend`, `mcp` | `invoices.db` (`/app/data/invoices.db` in Docker) | Path to SQLite ledger database |
-| `RULES_PATH` | `backend`, `mcp` | `rules.md` | Path to policy markdown file |
-| `LOG_PATH` | `backend`, `mcp` | `log.md` (`/app/data/log.md` in Docker) | Path to append-only Markdown audit log |
-| `CORS_ORIGINS` | `backend` | `http://localhost:3000,http://127.0.0.1:3000,...` | Comma-separated allowed browser origins |
 | `NEXT_PUBLIC_API_BASE_URL` | `frontend` | `http://127.0.0.1:8000` (`http://localhost:8000` in Docker) | FastAPI base URL used by the browser (build-time arg in Docker) |
 
 ---
@@ -402,4 +395,4 @@ Latest run of `py backend/eval.py` (LLM mocked, isolated temp DB):
 
 ---
 
-*Built with LangGraph, FastAPI, MCP, and Next.js. Decisions by code, narrative by LLM, authority by humans.*
+*Built with LangGraph, FastAPI, MCP, and Next.js.*
