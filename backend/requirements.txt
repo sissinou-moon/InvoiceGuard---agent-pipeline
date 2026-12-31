@@ -1,0 +1,28 @@
+# Core API & server
+fastapi==0.169.1
+uvicorn==0.58.0
+python-multipart==0.0.37
+python-dotenv==1.2.5
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+
+# LangGraph / LangChain / LLM
+langgraph==1.3.6
+langgraph-checkpoint==4.4.2
+langchain==1.7.1
+langchain-core==1.9.7
+langchain-openai==1.8.11
+langchain-mcp-adapters==0.3.2
+openai==3.76.1
+
+# PDF extraction
+pdfmux==1.10.0
+pymupdf==1.28.2
+pymupdf4llm==0.3.4
+
+# MCP server & tool registry
+mcp==1.30.0
+toolregistry==0.24.0
+toolregistry-server==0.13.0
+sse-starlette==5.0.0

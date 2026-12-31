@@ -1,0 +1,102 @@
+name: invoice-audit-agent
+
+services:
+  mcp:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: invoice-audit-mcp
+    command: ["python", "-m", "tools.registry"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+      - path: ./.env
+        required: false
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8001"
+      INVOICES_DB: /app/data/invoices.db
+      LOG_PATH: /app/data/log.md
+      RULES_PATH: /app/rules.md
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    volumes:
+      - audit_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1', 8001), 2); s.close()",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - audit_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: invoice-audit-backend
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+      - path: ./.env
+        required: false
+    environment:
+      INVOICES_DB: /app/data/invoices.db
+      LOG_PATH: /app/data/log.md
+      RULES_PATH: /app/rules.md
+      MCP_URL: http://mcp:8001/mcp
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - audit_data:/app/data
+    depends_on:
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - audit_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}"
+    container_name: invoice-audit-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - audit_net
+
+volumes:
+  audit_data:
+
+networks:
+  audit_net:
+    driver: bridge
